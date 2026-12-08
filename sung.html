@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나만의 클로드 비서</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-cream: #FAF8F5;
+      --bg-sidebar: #F4F0EA;
+      --accent: #D97757;
+      --accent-hover: #C56546;
+      --accent-soft: #FDF1EC;
+      --border-warm: #E8E1D8;
+      --text-main: #1F2937;
+      --text-muted: #6B7280;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D8CFC4;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #BFB3A5;
+    }
+
+    /* Markdown prose styling inside assistant bubbles */
+    .md-content p {
+      margin: 0 0 0.65rem 0;
+      line-height: 1.65;
+      word-break: break-word;
+    }
+    .md-content p:last-child {
+      margin-bottom: 0;
+    }
+    .md-content h1, .md-content h2, .md-content h3 {
+      font-weight: 700;
+      margin: 0.9rem 0 0.45rem 0;
+      line-height: 1.35;
+      color: #111827;
+    }
+    .md-content h1 { font-size: 1.15rem; }
+    .md-content h2 { font-size: 1.05rem; }
+    .md-content h3 { font-size: 0.98rem; }
+    .md-content ul, .md-content ol {
+      margin: 0.4rem 0 0.7rem 0;
+      padding-left: 1.35rem;
+    }
+    .md-content ul { list-style-type: disc; }
+    .md-content ol { list-style-type: decimal; }
+    .md-content li {
+      margin-bottom: 0.3rem;
+      line-height: 1.6;
+    }
+    .md-content code {
+      background: #F3EFEA;
+      color: #B45309;
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.35rem;
+      font-size: 0.86em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .md-content pre {
+      background: #1E242B;
+      color: #F3F4F6;
+      padding: 0.85rem 1rem;
+      border-radius: 0.75rem;
+      overflow-x: auto;
+      margin: 0.65rem 0;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+    .md-content pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+    .md-content blockquote {
+      border-left: 3px solid var(--accent);
+      padding-left: 0.75rem;
+      margin: 0.5rem 0;
+      color: #4B5563;
+    }
+    .md-content strong {
+      font-weight: 600;
+      color: #111827;
+    }
+
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    .typing-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--accent);
+      animation: bounceDot 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+  </style>
+</head>
+<body class="h-full overflow-hidden">
+  <div id="app" class="flex h-full w-full relative overflow-hidden">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/30 backdrop-blur-[1px] z-30 hidden md:hidden transition-opacity"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-[280px] max-w-[85vw] flex flex-col bg-[#F4F0EA] border-r border-[#E8E1D8] transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-out">
+      <!-- Brand Header -->
+      <div class="p-4 flex items-center justify-between border-b border-[#E8E1D8]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-[#D97757] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 id="sidebarAgentName" class="text-[15px] font-bold text-gray-900 truncate">나만의 클로드 비서</h1>
+            <p class="text-[11px] text-gray-500 truncate">스마트폰 · PC 전용 에이전트</p>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" type="button" aria-label="사이드바 닫기" class="md:hidden p-1.5 rounded-lg text-gray-500 hover:bg-black/5">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- New Chat Button -->
+      <div class="p-3">
+        <button id="newChatBtn" type="button" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#D97757] hover:bg-[#C56546] active:scale-[0.99] text-white font-medium text-sm shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>새 대화 시작하기</span>
+        </button>
+      </div>
+
+      <!-- Persona Modes -->
+      <div class="px-3 pb-2">
+        <p class="px-2 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500">비서 모드 선택</p>
+        <div id="personaList" class="space-y-1"></div>
+      </div>
+
+      <!-- Conversation History -->
+      <div class="flex-1 overflow-y-auto px-3 pt-2 pb-3 border-t border-[#E8E1D8] mt-1">
+        <div class="flex items-center justify-between px-2 mb-1.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">최근 대화</p>
+          <span id="convCountBadge" class="text-[11px] text-gray-400">0</span>
+        </div>
+        <div id="conversationList" class="space-y-1"></div>
+      </div>
+
+      <!-- Budget & Settings Footer -->
+      <div class="p-3 border-t border-[#E8E1D8] bg-[#EFEAE2]/70 space-y-2.5">
+        <div class="px-2.5 py-2 rounded-xl bg-white/80 border border-[#E8E1D8]">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="text-gray-600 font-medium">예상 크레딧 사용</span>
+            <span id="usageCostText" class="font-semibold text-gray-900">$0.00 / $200</span>
+          </div>
+          <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+            <div id="usageBarFill" class="h-full bg-[#D97757] rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p id="usageModelLabel" class="text-[11px] text-gray-500 mt-1 truncate">모델: Claude Sonnet 5.5</p>
+        </div>
+        <button id="openSettingsFromSidebarBtn" type="button" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white hover:bg-gray-50 border border-[#E8E1D8] text-sm font-medium text-gray-700 transition">
+          <span class="flex items-center gap-2">
+            <i data-lucide="settings" class="w-4 h-4 text-gray-500"></i>
+            <span>API 키 · 비서 설정</span>
+          </span>
+          <span id="sidebarKeyStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="flex-1 flex flex-col min-w-0 h-full bg-[#FAF8F5]">
+      <!-- Top Header -->
+      <header class="h-14 shrink-0 px-3 sm:px-5 flex items-center justify-between bg-white/90 backdrop-blur-sm border-b border-[#E8E1D8]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="openSidebarBtn" type="button" aria-label="메뉴 열기" class="md:hidden p-2 -ml-1 rounded-xl text-gray-600 hover:bg-gray-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <span id="headerPersonaEmoji" class="text-lg shrink-0">🌸</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h2 id="headerPersonaTitle" class="text-sm sm:text-[15px] font-semibold text-gray-900 truncate">다정한 일상 비서</h2>
+              <span id="connectionStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span>체험 모드</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="headerNewChatBtn" type="button" title="새 대화" class="p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition">
+            <i data-lucide="square-pen" class="w-4 h-4"></i>
+          </button>
+          <button id="openSettingsBtn" type="button" title="설정" class="p-2 rounded-xl text-gray-600 hover:bg-gray-100 transition">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- API Key Reminder Banner (visible when no key is saved) -->
+      <div id="apiKeyBanner" class="shrink-0 bg-[#FDF1EC] border-b border-[#F3D3C6] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-2 text-[#9A4226]">
+          <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i>
+          <span>현재 <strong>체험 모드</strong>입니다. Claude API 키를 입력하면 실제 AI와 바로 대화할 수 있어요.</span>
+        </div>
+        <button id="bannerSetupBtn" type="button" class="px-3 py-1 rounded-lg bg-[#D97757] hover:bg-[#C56546] text-white font-medium text-xs transition shrink-0">
+          API 키 연결하기
+        </button>
+      </div>
+
+      <!-- Messages Scroll Container -->
+      <div id="chatScrollArea" class="flex-1 overflow-y-auto px-3 sm:px-6 py-5">
+        <div id="chatContentWrap" class="max-w-3xl mx-auto">
+          <!-- Welcome Empty State -->
+          <div id="welcomeState" class="py-6 sm:py-10 text-center">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-[#FDF1EC] border border-[#F3D3C6] flex items-center justify-center text-3xl shadow-sm" id="welcomeEmoji">🌸</div>
+            <h3 id="welcomeHeading" class="text-xl sm:text-2xl font-bold text-gray-900 mb-2">무엇을 도와드릴까요?</h3>
+            <p id="welcomeSubtitle" class="text-sm text-gray-600 max-w-md mx-auto mb-6 leading-relaxed">
+              일상 고민, 일정 정리, 쇼핑 비교, 글 다듬기까지 무엇이든 편하게 물어보세요. 사진도 함께 올릴 수 있어요.
+            </p>
+
+            <!-- Quick Mobile Persona Chips -->
+            <div class="flex flex-wrap justify-center gap-1.5 mb-6 md:hidden" id="mobilePersonaChips"></div>
+
+            <!-- Starter Prompt Grid -->
+            <div id="starterPromptsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-2xl mx-auto text-left"></div>
+          </div>
+
+          <!-- Active Chat Messages -->
+          <div id="messagesList" class="space-y-4 hidden"></div>
+        </div>
+      </div>
+
+      <!-- Composer Bar -->
+      <footer class="shrink-0 px-3 sm:px-6 pb-3 sm:pb-5 pt-2 bg-gradient-to-t from-[#FAF8F5] via-[#FAF8F5] to-transparent">
+        <div class="max-w-3xl mx-auto">
+          <!-- Pending Image Preview -->
+          <div id="imagePreviewBar" class="hidden mb-2 p-2 rounded-xl bg-white border border-[#E8E1D8] inline-flex items-center gap-2.5 shadow-sm">
+            <img id="imagePreviewThumb" src="" alt="첨부 이미지 미리보기" class="w-12 h-12 rounded-lg object-cover border border-gray-200" />
+            <div class="pr-1">
+              <p class="text-xs font-medium text-gray-800">사진 첨부됨</p>
+              <p class="text-[11px] text-gray-500">메시지와 함께 전송됩니다</p>
+            </div>
+            <button id="removeImageBtn" type="button" aria-label="첨부 사진 제거" class="p-1 rounded-full hover:bg-gray-100 text-gray-500">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Input Card -->
+          <form id="chatForm" class="bg-white rounded-2xl border border-[#DDD4C8] focus-within:border-[#D97757] focus-within:ring-2 focus-within:ring-[#D97757]/15 shadow-sm transition p-2 flex items-end gap-2">
+            <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
+            <button id="attachImageBtn" type="button" title="사진 첨부 (카메라/앨범)" class="p-2.5 rounded-xl text-gray-500 hover:text-[#D97757] hover:bg-[#FDF1EC] transition shrink-0">
+              <i data-lucide="image-plus" class="w-5 h-5"></i>
+            </button>
+            <textarea
+              id="messageInput"
+              rows="1"
+              placeholder="무엇이든 편하게 물어보세요..."
+              class="flex-1 resize-none border-0 bg-transparent py-2.5 px-1 text-sm sm:text-[15px] text-gray-900 placeholder-gray-400 focus:outline-none max-h-36 leading-relaxed"
+            ></textarea>
+            <button id="sendBtn" type="submit" aria-label="전송" class="p-2.5 rounded-xl bg-[#D97757] hover:bg-[#C56546] disabled:opacity-40 disabled:cursor-not-allowed text-white transition shrink-0 shadow-sm">
+              <i data-lucide="arrow-up" class="w-5 h-5"></i>
+            </button>
+          </form>
+          <p class="text-[11px] text-center text-gray-400 mt-1.5">
+            API 키와 대화 기록은 이 기기의 브라우저에만 안전하게 저장됩니다.
+          </p>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 sm:p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-xl border border-[#E8E1D8] overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#E8E1D8] flex items-center justify-between bg-[#FAF8F5]">
+        <div class="flex items-center gap-2">
+          <i data-lucide="settings" class="w-5 h-5 text-[#D97757]"></i>
+          <h3 class="text-base font-bold text-gray-900">API 키 · 비서 설정</h3>
+        </div>
+        <button id="closeSettingsBtn" type="button" aria-label="설정 닫기" class="p-1.5 rounded-lg text-gray-500 hover:bg-black/5">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- API Key Input -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="apiKeyInput" class="font-semibold text-gray-800">Anthropic (Claude) API 키</label>
+            <a href="https://platform.claude.com/keys/api-keys" target="_blank" rel="noopener noreferrer" class="text-xs text-[#D97757] hover:underline flex items-center gap-1">
+              <span>콘솔에서 키 발급</span>
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+          <div class="relative flex items-center">
+            <input
+              id="apiKeyInput"
+              type="password"
+              autocomplete="off"
+              placeholder="sk-ant-api03-..."
+              class="w-full pr-10 pl-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-[#D97757] focus:ring-2 focus:ring-[#D97757]/15 focus:outline-none text-sm font-mono"
+            />
+            <button id="toggleApiKeyVisBtn" type="button" aria-label="API 키 표시 전환" class="absolute right-2.5 p-1 text-gray-400 hover:text-gray-700">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <p class="text-xs text-gray-500">키는 서버에 전송되지 않고 이 기기에만 저장됩니다.</p>
+            <button id="testConnectionBtn" type="button" class="px-3 py-1.5 rounded-lg border border-[#D97757] text-[#D97757] hover:bg-[#FDF1EC] text-xs font-semibold transition shrink-0">
+              연결 테스트
+            </button>
+          </div>
+          <p id="testConnectionResult" class="text-xs mt-1.5 hidden"></p>
+        </div>
+
+        <!-- Model Selection -->
+        <div>
+          <label for="modelSelect" class="block font-semibold text-gray-800 mb-1.5">사용할 Claude 모델</label>
+          <select id="modelSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-[#D97757] focus:ring-2 focus:ring-[#D97757]/15 focus:outline-none text-sm bg-white">
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (추천 · 속도/성능 균형, 입력 $2 / 출력 $10)</option>
+            <option value="claude-haiku-5-5">Claude Haiku 5.5 (초고속 · 가장 저렴, 입력 $0.10 / 출력 $0.50)</option>
+            <option value="claude-opus-5-5">Claude Opus 5.5 (고성능 추론 · 긴 작업, 입력 $4 / 출력 $20)</option>
+            <option value="claude-fable-5-2">Claude Fable 5.2 (최고난도 심층 분석, 입력 $8 / 출력 $40)</option>
+          </select>
+          <p class="text-[11px] text-gray-500 mt-1">가격은 100만 토큰(MTok)당 공식 API 단가 기준입니다.</p>
+        </div>
+
+        <!-- Personalization -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="agentNameInput" class="block font-semibold text-gray-800 mb-1.5">비서 이름</label>
+            <input id="agentNameInput" type="text" placeholder="예: 우리집 AI 비서" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 focus:border-[#D97757] focus:outline-none text-sm" />
+          </div>
+          <div>
+            <label for="userNicknameInput" class="block font-semibold text-gray-800 mb-1.5">아내분 호칭 (선택)</label>
+            <input id="userNicknameInput" type="text" placeholder="예: 지수님, 여보" class="w-full px-3.5 py-2 rounded-xl border border-gray-300 focus:border-[#D97757] focus:outline-none text-sm" />
+          </div>
+        </div>
+
+        <!-- Custom System Prompt -->
+        <div>
+          <label for="customInstructionInput" class="block font-semibold text-gray-800 mb-1.5">추가 맞춤 지시사항 (선택)</label>
+          <textarea
+            id="customInstructionInput"
+            rows="3"
+            placeholder="예: 항상 다정하고 쉬운 한국어로 답해줘. 아이가 5살이라 육아/요리 추천 시 아이가 먹을 수 있는지도 같이 고려해줘."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-[#D97757] focus:outline-none text-sm leading-relaxed"
+          ></textarea>
+        </div>
+
+        <!-- Usage Reset -->
+        <div class="pt-3 border-t border-gray-100 flex items-center justify-between">
+          <div>
+            <p class="font-medium text-gray-800 text-xs">누적 예상 사용량 초기화</p>
+            <p id="settingsUsageDetail" class="text-[11px] text-gray-500">입력 0 · 출력 0 토큰 ($0.0000)</p>
+          </div>
+          <button id="resetUsageBtn" type="button" class="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 text-xs font-medium transition">
+            기록 초기화
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-[#E8E1D8] bg-[#FAF8F5] flex items-center justify-end gap-2">
+        <button id="cancelSettingsBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-black/5 transition">
+          취소
+        </button>
+        <button id="saveSettingsBtn" type="button" class="px-5 py-2 rounded-xl bg-[#D97757] hover:bg-[#C56546] text-white text-sm font-semibold shadow-sm transition">
+          저장하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/45 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl border border-[#E8E1D8]">
+      <h3 class="text-base font-bold text-gray-900 mb-1.5">대화를 삭제할까요?</h3>
+      <p class="text-sm text-gray-600 mb-5">삭제한 대화 기록은 다시 복구할 수 없습니다.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelDeleteBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100">취소</button>
+        <button id="confirmDeleteBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-500 hover:bg-red-600 text-white">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-gray-900 text-white text-xs sm:text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'wife_claude_agent_v1';
+      const ANTHROPIC_ENDPOINT = 'https://api.anthropic.com/v1/messages';
+
+      // Grounded 2026 Claude API models & official MTok pricing
+      const MODELS = {
+        'claude-sonnet-5-5': { name: 'Claude Sonnet 5.5', inputPerM: 2.0, outputPerM: 10.0 },
+        'claude-haiku-5-5':  { name: 'Claude Haiku 5.5',  inputPerM: 0.1, outputPerM: 0.5 },
+        'claude-opus-5-5':   { name: 'Claude Opus 5.5',   inputPerM: 4.0, outputPerM: 20.0 },
+        'claude-fable-5-2':  { name: 'Claude Fable 5.2',  inputPerM: 8.0, outputPerM: 40.0 }
+      };
+
+      const PERSONAS = [
+        {
+          id: 'daily',
+          emoji: '🌸',
+          name: '다정한 일상 비서',
+          shortDesc: '일상 질문·일정·쇼핑·고민 상담',
+          welcomeSubtitle: '일상 고민, 일정 정리, 쇼핑 비교, 글 다듬기까지 무엇이든 편하게 물어보세요. 사진도 함께 올릴 수 있어요.',
+          systemPrompt: '당신은 사용자의 다정하고 센스 있는 한국어 개인 비서입니다. 항상 따뜻하고 읽기 쉽게 정리해서 답하며, 불필요하게 장황하지 않고 실생활에 바로 도움이 되는 실용적인 제안을 합니다.',
+          starters: [
+            { title: '오늘 할 일 정리해줘', prompt: '오늘 해야 할 일이 많아서 머리가 복잡한데, 우선순위를 정리하는 걸 도와줄래?' },
+            { title: '선물 아이디어 추천', prompt: '지인에게 부담스럽지 않으면서 센스 있는 3~5만 원대 선물 추천해 줘.' },
+            { title: '주말 휴식 루틴 짜기', prompt: '집에서 푹 쉬면서도 알차게 보낼 수 있는 주말 하루 루틴을 추천해 줘.' },
+            { title: '긴 글 핵심 요약하기', prompt: '내가 복사해 올 긴 안내문이나 기사의 핵심만 3줄로 요약해 줄 준비 됐지?' }
+          ]
+        },
+        {
+          id: 'chef',
+          emoji: '🍳',
+          name: '요리·식단 셰프',
+          shortDesc: '냉장고 파먹기·저녁 메뉴·레시피',
+          welcomeSubtitle: '냉장고 속 재료만 알려주시거나 사진을 찍어 올리면, 딱 맞는 집밥 메뉴와 쉬운 레시피를 알려드려요.',
+          systemPrompt: '당신은 한국 가정식과 간편 요리에 능숙한 친절한 요리·식단 비서입니다. 재료 목록, 조리 시간, 계량(밥숟가락/종이컵 기준 포함), 단계별 쉬운 레시피와 장보기 체크리스트를 깔끔하게 제공합니다.',
+          starters: [
+            { title: '오늘 저녁 뭐 먹지?', prompt: '30분 안에 뚝딱 만들 수 있는 오늘 저녁 메인 메뉴 3가지 추천해 줘.' },
+            { title: '냉장고 재료로 요리하기', prompt: '냉장고에 두부, 계란, 양파, 대파가 있는데 이걸로 만들 수 있는 맛있는 요리 알려줘.' },
+            { title: '일주일 장보기 리스트', prompt: '평일 저녁 5일 치 집밥 식단과 그에 맞는 마트 장보기 리스트를 정리해 줘.' },
+            { title: '손님 초대 간편 요리', prompt: '집에 손님이 오시는데, 미리 준비하기 쉽고 보기 좋은 메뉴 조합 추천해 줘.' }
+          ]
+        },
+        {
+          id: 'writer',
+          emoji: '✍️',
+          name: '글쓰기·답장 도우미',
+          shortDesc: '정중한 문자·감사 인사·안내문',
+          welcomeSubtitle: '보내기 애매한 문자나 정중한 답장, 감사 인사말을 상황에 딱 맞게 자연스럽게 다듬어 드려요.',
+          systemPrompt: '당신은 한국어 커뮤니케이션과 글쓰기 전문가입니다. 상대방과의 관계와 상황에 딱 맞는 자연스럽고 예의 바른 메시지, 문자, 이메일, 후기 등을 바로 복사해서 보낼 수 있게 작성해 줍니다.',
+          starters: [
+            { title: '정중한 거절 문자 쓰기', prompt: '지인의 모임 초대를 기분 상하지 않게 정중히 거절하는 문자 2가지 버전으로 써 줘.' },
+            { title: '감사 인사 메시지', prompt: '선물을 보내주신 분께 따뜻하고 정성스럽게 감사 인사를 전하는 문자를 써 줘.' },
+            { title: '선생님께 보내는 문자', prompt: '일정 변경이나 양해를 구할 때 선생님께 정중하게 보낼 수 있는 메시지 초안 만들어 줘.' },
+            { title: '내 문장 부드럽게 다듬기', prompt: '내가 초안을 적어주면 어색하지 않고 부드러운 말투로 다듬어 줘.' }
+          ]
+        },
+        {
+          id: 'travel',
+          emoji: '✈️',
+          name: '여행·나들이 플래너',
+          shortDesc: '주말 나들이·여행 코스·체크리스트',
+          welcomeSubtitle: '가까운 주말 나들이부터 국내·해외 여행 일정, 짐 싸기 체크리스트까지 꼼꼼하게 챙겨드려요.',
+          systemPrompt: '당신은 꼼꼼하고 감각적인 여행 및 나들이 플래너입니다. 이동 동선, 휴식 시간, 날씨 대안, 짐 싸기 체크리스트까지 현실적이고 여유 있는 일정으로 제안합니다.',
+          starters: [
+            { title: '당일치기 나들이 코스', prompt: '서울 근교로 여유롭게 다녀올 수 있는 당일치기 드라이브 코스 추천해 줘.' },
+            { title: '2박 3일 여행 짐 체크리스트', prompt: '2박 3일 국내 여행 갈 때 빠뜨리기 쉬운 물건까지 포함한 짐 싸기 체크리스트 만들어 줘.' },
+            { title: '비 오는 날 실내 데이트', prompt: '비 오는 주말에 실내에서 쾌적하게 즐길 수 있는 나들이 아이디어 알려줘.' },
+            { title: '여행 일정표 정리하기', prompt: '내가 가고 싶은 곳들을 적어주면 동선에 맞게 시간표로 정리해 줘.' }
+          ]
+        },
+        {
+          id: 'english',
+          emoji: '🇬🇧',
+          name: '친절한 영어 튜터',
+          shortDesc: '실생활 회화·여행 영어·표현 교정',
+          welcomeSubtitle: '부담 없이 영어로 대화하거나, 한국어로 물어보면 원어민이 쓰는 자연스러운 영어 표현을 알려드려요.',
+          systemPrompt: '당신은 다정하고 격려를 잘하는 영어 튜터입니다. 실수를 부드럽게 교정해 주고, 실제 원어민이 자주 쓰는 자연스러운 표현과 쉬운 발음/뉘앙스 설명을 함께 제공합니다.',
+          starters: [
+            { title: '해외 카페·식당 주문 영어', prompt: '해외여행 가서 카페나 식당에서 자연스럽게 주문할 때 쓰는 핵심 표현 5개 알려줘.' },
+            { title: '오늘의 가벼운 영어 대화', prompt: '오늘 하루 어땠는지 쉬운 영어로 짧게 프리토킹 연습 시작해 볼래?' },
+            { title: '이 표현 영어로 뭐라고 해?', prompt: '"부담 갖지 마세요", "시간 될 때 편하게 연락해"를 자연스러운 영어로 어떻게 말해?' },
+            { title: '영어 문장 자연스럽게 고치기', prompt: '내가 쓴 영어 문장을 원어민 느낌으로 자연스럽게 고쳐주고 이유도 쉽게 설명해 줘.' }
+          ]
+        }
+      ];
+
+      // Default state
+      let state = {
+        apiKey: '',
+        model: 'claude-sonnet-5-5',
+        agentName: '나만의 클로드 비서',
+        userNickname: '',
+        customInstruction: '',
+        activePersonaId: 'daily',
+        conversations: [],
+        activeConvId: null,
+        usage: {
+          inputTokens: 0,
+          outputTokens: 0,
+          estimatedCostUsd: 0,
+          budgetUsd: 200
+        }
+      };
+
+      let pendingImage = null;
+      let isSending = false;
+      let pendingDeleteConvId = null;
+      let toastTimer = null;
+
+      // DOM elements
+      const el = {
+        sidebar: document.getElementById('sidebar'),
+        sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+        openSidebarBtn: document.getElementById('openSidebarBtn'),
+        closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+        sidebarAgentName: document.getElementById('sidebarAgentName'),
+        newChatBtn: document.getElementById('newChatBtn'),
+        headerNewChatBtn: document.getElementById('headerNewChatBtn'),
+        personaList: document.getElementById('personaList'),
+        mobilePersonaChips: document.getElementById('mobilePersonaChips'),
+        conversationList: document.getElementById('conversationList'),
+        convCountBadge: document.getElementById('convCountBadge'),
+        usageCostText: document.getElementById('usageCostText'),
+        usageBarFill: document.getElementById('usageBarFill'),
+        usageModelLabel: document.getElementById('usageModelLabel'),
+        sidebarKeyStatusDot: document.getElementById('sidebarKeyStatusDot'),
+        openSettingsFromSidebarBtn: document.getElementById('openSettingsFromSidebarBtn'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        headerPersonaEmoji: document.getElementById('headerPersonaEmoji'),
+        headerPersonaTitle: document.getElementById('headerPersonaTitle'),
+        connectionStatusBadge: document.getElementById('connectionStatusBadge'),
+        apiKeyBanner: document.getElementById('apiKeyBanner'),
+        bannerSetupBtn: document.getElementById('bannerSetupBtn'),
+        chatScrollArea: document.getElementById('chatScrollArea'),
+        welcomeState: document.getElementById('welcomeState'),
+        welcomeEmoji: document.getElementById('welcomeEmoji'),
+        welcomeHeading: document.getElementById('welcomeHeading'),
+        welcomeSubtitle: document.getElementById('welcomeSubtitle'),
+        starterPromptsGrid: document.getElementById('starterPromptsGrid'),
+        messagesList: document.getElementById('messagesList'),
+        imagePreviewBar: document.getElementById('imagePreviewBar'),
+        imagePreviewThumb: document.getElementById('imagePreviewThumb'),
+        removeImageBtn: document.getElementById('removeImageBtn'),
+        chatForm: document.getElementById('chatForm'),
+        imageFileInput: document.getElementById('imageFileInput'),
+        attachImageBtn: document.getElementById('attachImageBtn'),
+        messageInput: document.getElementById('messageInput'),
+        sendBtn: document.getElementById('sendBtn'),
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        cancelSettingsBtn: document.getElementById('cancelSettingsBtn'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        toggleApiKeyVisBtn: document.getElementById('toggleApiKeyVisBtn'),
+        testConnectionBtn: document.getElementById('testConnectionBtn'),
+        testConnectionResult: document.getElementById('testConnectionResult'),
+        modelSelect: document.getElementById('modelSelect'),
+        agentNameInput: document.getElementById('agentNameInput'),
+        userNicknameInput: document.getElementById('userNicknameInput'),
+        customInstructionInput: document.getElementById('customInstructionInput'),
+        settingsUsageDetail: document.getElementById('settingsUsageDetail'),
+        resetUsageBtn: document.getElementById('resetUsageBtn'),
+        confirmModal: document.getElementById('confirmModal'),
+        cancelDeleteBtn: document.getElementById('cancelDeleteBtn'),
+        confirmDeleteBtn: document.getElementById('confirmDeleteBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      // Safe localStorage helpers
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state = {
+              ...state,
+              ...parsed,
+              usage: { ...state.usage, ...(parsed.usage || {}) },
+              conversations: Array.isArray(parsed.conversations) ? parsed.conversations : []
+            };
+            if (!MODELS[state.model]) {
+              state.model = 'claude-sonnet-5-5';
+            }
+          }
+        } catch (err) {
+          // Ignore storage errors in restricted contexts
+        }
+      }
+
+      function saveState() {
+        try {
+          // Strip large base64 images from older messages if storage quota gets tight
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          try {
+            const slim = {
+              ...state,
+              conversations: state.conversations.slice(0, 20).map(c => ({
+                ...c,
+                messages: c.messages.map(m => ({ ...m, imageDataUrl: undefined, imageBase64: undefined }))
+              }))
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+          } catch (e2) {
+            // Storage unavailable
+          }
+        }
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.remove('opacity-0');
+        el.toast.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('opacity-100');
+          el.toast.classList.add('opacity-0');
+        }, 2600);
+      }
+
+      function getPersona(id) {
+        return PERSONAS.find(p => p.id === id) || PERSONAS[0];
+      }
+
+      function getActiveConversation() {
+        if (!state.activeConvId) return null;
+        return state.conversations.find(c => c.id === state.activeConvId) || null;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Lightweight safe Markdown renderer
+      function renderMarkdown(rawText) {
+        const text = String(rawText || '');
+        const codeBlocks = [];
+        let processed = text.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          codeBlocks.push('<pre><code>' + escapeHtml(code.trimEnd()) + '</code></pre>');
+          return '@@CODEBLOCK_' + idx + '@@';
+        });
+
+        processed = escapeHtml(processed);
+
+        // Inline code
+        processed = processed.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+        // Bold
+        processed = processed.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+        // Italic
+        processed = processed.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+
+        const lines = processed.split('\n');
+        let html = '';
+        let inUl = false;
+        let inOl = false;
+
+        function closeLists() {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (inOl) { html += '</ol>'; inOl = false; }
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) {
+            closeLists();
+            continue;
+          }
+          if (/^@@CODEBLOCK_\d+@@$/.test(line)) {
+            closeLists();
+            html += line;
+            continue;
+          }
+          if (/^###\s+/.test(line)) {
+            closeLists();
+            html += '<h3>' + line.replace(/^###\s+/, '') + '</h3>';
+            continue;
+          }
+          if (/^##\s+/.test(line)) {
+            closeLists();
+            html += '<h2>' + line.replace(/^##\s+/, '') + '</h2>';
+            continue;
+          }
+          if (/^#\s+/.test(line)) {
+            closeLists();
+            html += '<h1>' + line.replace(/^#\s+/, '') + '</h1>';
+            continue;
+          }
+          if (/^&gt;\s+/.test(line)) {
+            closeLists();
+            html += '<blockquote>' + line.replace(/^&gt;\s+/, '') + '</blockquote>';
+            continue;
+          }
+          if (/^[-*•]\s+/.test(line)) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += '<li>' + line.replace(/^[-*•]\s+/, '') + '</li>';
+            continue;
+          }
+          if (/^\d+\.\s+/.test(line)) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += '<ol>'; inOl = true; }
+            html += '<li>' + line.replace(/^\d+\.\s+/, '') + '</li>';
+            continue;
+          }
+          closeLists();
+          html += '<p>' + line + '</p>';
+        }
+        closeLists();
+
+        codeBlocks.forEach((block, idx) => {
+          html = html.replace('@@CODEBLOCK_' + idx + '@@', block);
+        });
+
+        return html || '<p></p>';
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('답변을 복사했어요.');
+          }).catch(() => {
+            fallbackCopy(text);
+          });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('답변을 복사했어요.');
+        } catch (err) {
+          showToast('복사에 실패했습니다.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Sidebar open/close for mobile
+      function openSidebar() {
+        el.sidebar.classList.remove('-translate-x-full');
+        el.sidebarBackdrop.classList.remove('hidden');
+      }
+      function closeSidebar() {
+        el.sidebar.classList.add('-translate-x-full');
+        el.sidebarBackdrop.classList.add('hidden');
+      }
+
+      // Render functions
+      function renderHeaderAndStatus() {
+        const persona = getPersona(state.activePersonaId);
+        const hasKey = Boolean(state.apiKey && state.apiKey.trim().length > 0);
+        const modelInfo = MODELS[state.model] || MODELS['claude-sonnet-5-5'];
+
+        el.sidebarAgentName.textContent = state.agentName || '나만의 클로드 비서';
+        el.headerPersonaEmoji.textContent = persona.emoji;
+        el.headerPersonaTitle.textContent = persona.name;
+        el.usageModelLabel.textContent = '모델: ' + modelInfo.name;
+
+        const cost = Number(state.usage.estimatedCostUsd || 0);
+        const budget = Number(state.usage.budgetUsd || 200);
+        const pct = budget > 0 ? Math.min(100, (cost / budget) * 100) : 0;
+        el.usageCostText.textContent = '$' + cost.toFixed(cost < 1 ? 3 : 2) + ' / $' + budget;
+        el.usageBarFill.style.width = pct.toFixed(2) + '%';
+
+        if (hasKey) {
+          el.connectionStatusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+          el.connectionStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>API 연결됨</span>';
+          el.sidebarKeyStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+          el.apiKeyBanner.classList.add('hidden');
+        } else {
+          el.connectionStatusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
+          el.connectionStatusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>체험 모드</span>';
+          el.sidebarKeyStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+          el.apiKeyBanner.classList.remove('hidden');
+        }
+      }
+
+      function renderPersonas() {
+        el.personaList.innerHTML = PERSONAS.map(p => {
+          const active = p.id === state.activePersonaId;
+          return (
+            '<button type="button" data-persona-id="' + p.id + '" class="persona-btn w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition ' +
+            (active
+              ? 'bg-white shadow-sm border border-[#E5D5C8] text-gray-900 font-semibold'
+              : 'text-gray-700 hover:bg-black/5 border border-transparent') +
+            '">' +
+              '<span class="text-base shrink-0">' + p.emoji + '</span>' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="text-xs sm:text-[13px] truncate">' + escapeHtml(p.name) + '</div>' +
+                '<div class="text-[11px] text-gray-500 truncate font-normal">' + escapeHtml(p.shortDesc) + '</div>' +
+              '</div>' +
+            '</button>'
+          );
+        }).join('');
+
+        el.mobilePersonaChips.innerHTML = PERSONAS.map(p => {
+          const active = p.id === state.activePersonaId;
+          return (
+            '<button type="button" data-persona-id="' + p.id + '" class="persona-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition border ' +
+            (active
+              ? 'bg-[#D97757] text-white border-[#D97757] shadow-sm'
+              : 'bg-white text-gray-700 border-[#E8E1D8] hover:border-[#D97757]') +
+            '">' +
+              '<span>' + p.emoji + '</span>' +
+              '<span>' + escapeHtml(p.name) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      function renderConversations() {
+        el.convCountBadge.textContent = String(state.conversations.length);
+        if (state.conversations.length === 0) {
+          el.conversationList.innerHTML = '<p class="text-xs text-gray-400 px-2 py-3 text-center">아직 저장된 대화가 없어요</p>';
+          return;
+        }
+        el.conversationList.innerHTML = state.conversations.map(conv => {
+          const active = conv.id === state.activeConvId;
+          const p = getPersona(conv.personaId);
+          return (
+            '<div class="group flex items-center gap-1 rounded-xl px-2 py-1.5 transition ' +
+            (active ? 'bg-white border border-[#E5D5C8] shadow-xs' : 'hover:bg-black/5 border border-transparent') +
+            '">' +
+              '<button type="button" data-conv-id="' + conv.id + '" class="conv-select-btn flex-1 flex items-center gap-2 min-w-0 text-left py-0.5">' +
+                '<span class="text-xs shrink-0">' + p.emoji + '</span>' +
+                '<span class="text-xs text-gray-800 truncate ' + (active ? 'font-semibold' : '') + '">' + escapeHtml(conv.title) + '</span>' +
+              '</button>' +
+              '<button type="button" data-delete-conv-id="' + conv.id + '" aria-label="대화 삭제" class="conv-delete-btn opacity-70 sm:opacity-0 group-hover:opacity-100 p-1 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition shrink-0">' +
+                '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>' +
+              '</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderChatArea() {
+        const conv = getActiveConversation();
+        const persona = getPersona(state.activePersonaId);
+
+        if (!conv || conv.messages.length === 0) {
+          el.welcomeState.classList.remove('hidden');
+          el.messagesList.classList.add('hidden');
+          el.welcomeEmoji.textContent = persona.emoji;
+          const nick = state.userNickname ? state.userNickname.trim() : '';
+          el.welcomeHeading.textContent = nick ? nick + ', 무엇을 도와드릴까요?' : '무엇을 도와드릴까요?';
+          el.welcomeSubtitle.textContent = persona.welcomeSubtitle;
+
+          el.starterPromptsGrid.innerHTML = persona.starters.map((s, idx) => (
+            '<button type="button" data-starter-idx="' + idx + '" class="starter-btn p-3.5 rounded-2xl bg-white hover:bg-[#FDF8F5] border border-[#E8E1D8] hover:border-[#D97757]/60 shadow-xs transition text-left group">' +
+              '<div class="flex items-center justify-between gap-2 mb-1">' +
+                '<span class="text-xs sm:text-sm font-semibold text-gray-800 group-hover:text-[#D97757] transition">' + escapeHtml(s.title) + '</span>' +
+                '<i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-gray-400 group-hover:text-[#D97757] shrink-0"></i>' +
+              '</div>' +
+              '<p class="text-xs text-gray-500 line-clamp-2 leading-relaxed">' + escapeHtml(s.prompt) + '</p>' +
+            '</button>'
+          )).join('');
+        } else {
+          el.welcomeState.classList.add('hidden');
+          el.messagesList.classList.remove('hidden');
+
+          el.messagesList.innerHTML = conv.messages.map((msg, idx) => {
+            if (msg.role === 'user') {
+              const imgHtml = msg.imageDataUrl
+                ? '<img src="' + msg.imageDataUrl + '" alt="첨부 사진" class="max-w-[220px] max-h-52 rounded-xl mb-2 object-cover border border-white/20" />'
+                : '';
+              return (
+                '<div class="flex justify-end">' +
+                  '<div class="max-w-[85%] sm:max-w-[78%] rounded-2xl rounded-tr-sm bg-[#D97757] text-white px-4 py-3 shadow-xs">' +
+                    imgHtml +
+                    '<div class="text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-word">' + escapeHtml(msg.text) + '</div>' +
+                  '</div>' +
+                '</div>'
+              );
+            } else {
+              const demoTag = msg.isDemo
+                ? '<span class="inline-block mb-2 px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-medium">체험 모드 미리보기 응답</span>'
+                : '';
+              const errorStyle = msg.isError ? 'border-red-200 bg-red-50/70' : 'border-[#E8E1D8] bg-white';
+              return (
+                '<div class="flex items-start gap-2.5">' +
+                  '<div class="w-8 h-8 rounded-xl bg-[#FDF1EC] border border-[#F3D3C6] flex items-center justify-center text-base shrink-0 mt-0.5">' + persona.emoji + '</div>' +
+                  '<div class="flex-1 min-w-0">' +
+                    '<div class="rounded-2xl rounded-tl-sm border ' + errorStyle + ' px-4 py-3.5 shadow-xs">' +
+                      demoTag +
+                      '<div class="md-content text-sm sm:text-[15px] text-gray-800">' + renderMarkdown(msg.text) + '</div>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-2 mt-1.5 pl-1">' +
+                      '<button type="button" data-copy-idx="' + idx + '" class="copy-msg-btn inline-flex items-center gap-1 text-[11px] text-gray-400 hover:text-gray-700 transition">' +
+                        '<i data-lucide="copy" class="w-3 h-3"></i><span>복사</span>' +
+                      '</button>' +
+                      (msg.isDemo
+                        ? '<button type="button" class="open-settings-inline-btn inline-flex items-center gap-1 text-[11px] text-[#D97757] hover:underline font-medium">API 키 연결하기</button>'
+                        : '') +
+                    '</div>' +
+                  '</div>' +
+                '</div>'
+              );
+            }
+          }).join('');
+
+          if (isSending) {
+            el.messagesList.innerHTML +=
+              '<div class="flex items-start gap-2.5">' +
+                '<div class="w-8 h-8 rounded-xl bg-[#FDF1EC] border border-[#F3D3C6] flex items-center justify-center text-base shrink-0 mt-0.5">' + persona.emoji + '</div>' +
+                '<div class="rounded-2xl rounded-tl-sm border border-[#E8E1D8] bg-white px-4 py-3.5 shadow-xs inline-flex items-center gap-1.5">' +
+                  '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>' +
+                '</div>' +
+              '</div>';
+          }
+        }
+
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+        scrollToBottom();
+      }
+
+      function scrollToBottom() {
+        requestAnimationFrame(() => {
+          el.chatScrollArea.scrollTop = el.chatScrollArea.scrollHeight;
+        });
+      }
+
+      function renderAll() {
+        renderHeaderAndStatus();
+        renderPersonas();
+        renderConversations();
+        renderChatArea();
+      }
+
+      // Build system prompt
+      function buildSystemPrompt(persona) {
+        let sys = persona.systemPrompt;
+        if (state.userNickname && state.userNickname.trim()) {
+          sys += '\n사용자를 부를 때는 자연스럽게 "' + state.userNickname.trim() + '"(으)로 호칭하세요.';
+        }
+        if (state.customInstruction && state.customInstruction.trim()) {
+          sys += '\n\n[사용자 추가 지시사항]\n' + state.customInstruction.trim();
+        }
+        return sys;
+      }
+
+      // Demo response generator when API key is not configured yet
+      function buildDemoReply(userText, persona, hasImg) {
+        const nick = state.userNickname && state.userNickname.trim() ? state.userNickname.trim() + ', ' : '';
+        const imgNote = hasImg ? '첨부해 주신 사진도 잘 확인했어요! ' : '';
+        if (persona.id === 'chef') {
+          return nick + imgNote + '요리·식단 모드 체험 응답입니다.\n\n**추천 간단 메뉴 (20분 완성)**\n- **두부 계란 덮밥:** 대파 기름에 양파와 두부를 볶고 간장 2스푼·굴소스 1스푼을 넣은 뒤 계란을 풀어 올리면 완성!\n- **계란국:** 멸치육수나 물에 대파·계란만 풀어 담백하게 곁들이기 좋아요.\n\n우측 상단 설정에서 **Claude API 키**를 넣으시면 실제 냉장고 사진 분석과 맞춤 레시피를 바로 받아보실 수 있어요.';
+        }
+        if (persona.id === 'writer') {
+          return nick + '글쓰기·답장 도우미 체험 응답입니다.\n\n> 안녕하세요! 신경 써 주셔서 정말 감사드립니다. 덕분에 마음이 참 따뜻해졌어요. 조만간 편하실 때 차 한잔 함께해요.\n\n우측 상단 설정에서 **Claude API 키**를 연결하시면 상황에 딱 맞는 여러 버전의 답장을 바로 만들어 드려요.';
+        }
+        if (persona.id === 'travel') {
+          return nick + '여행·나들이 플래너 체험 응답입니다.\n\n1. **오전:** 여유롭게 출발 후 전망 좋은 브런치 카페\n2. **오후:** 가벼운 산책 코스 + 현지 맛집 점심\n3. **마무리:** 저녁 전 귀가해서 집에서 휴식\n\n우측 상단 설정에서 **Claude API 키**를 연결하시면 실제 지역·인원·취향에 맞춘 상세 일정표를 짜 드려요.';
+        }
+        if (persona.id === 'english') {
+          return nick + '친절한 영어 튜터 체험 응답입니다.\n\n- **"No pressure at all!"** (전혀 부담 갖지 마세요!)\n- **"Whenever you\'re free."** (시간 되실 때 편하게요.)\n\n우측 상단 설정에서 **Claude API 키**를 입력하시면 바로 실시간 영어 회화 연습을 시작할 수 있어요.';
+        }
+        return nick + imgNote + '질문하신 **"'+ userText.slice(0, 40) + (userText.length > 40 ? '...' : '') + '"** 내용을 잘 받았습니다!\n\n현재는 API 키 없이 화면을 미리 살펴보는 **체험 모드**로 동작 중이에요. 상단의 **API 키 연결하기** 버튼을 눌러 Claude API 키를 한 번만 저장해 두시면, 이 기기에서 바로 실제 Claude 모델과 대화하실 수 있습니다.';
+      }
+
+      // Send message to Claude Messages API
+      async function sendMessage(text) {
+        const trimmed = (text || '').trim();
+        if ((!trimmed && !pendingImage) || isSending) return;
+
+        let conv = getActiveConversation();
+        if (!conv) {
+          conv = {
+            id: 'conv_' + Date.now(),
+            title: trimmed ? trimmed.slice(0, 26) : '사진 질문',
+            personaId: state.activePersonaId,
+            updatedAt: Date.now(),
+            messages: []
+          };
+          state.conversations.unshift(conv);
+          state.activeConvId = conv.id;
+        }
+
+        const attached = pendingImage;
+        pendingImage = null;
+        updateImagePreviewUI();
+
+        conv.messages.push({
+          role: 'user',
+          text: trimmed || '이 사진을 보고 설명해 줘.',
+          imageDataUrl: attached ? attached.dataUrl : undefined,
+          imageBase64: attached ? attached.base64 : undefined,
+          imageMediaType: attached ? attached.mediaType : undefined,
+          timestamp: Date.now()
+        });
+        conv.updatedAt = Date.now();
+
+        el.messageInput.value = '';
+        autoResizeTextarea();
+        isSending = true;
+        el.sendBtn.disabled = true;
+        saveState();
+        renderAll();
+
+        const persona = getPersona(conv.personaId);
+        const apiKey = (state.apiKey || '').trim();
+
+        // Demo mode if no API key
+        if (!apiKey) {
+          await new Promise(r => setTimeout(r, 550));
+          conv.messages.push({
+            role: 'assistant',
+            text: buildDemoReply(trimmed || '사진 질문', persona, Boolean(attached)),
+            isDemo: true,
+            timestamp: Date.now()
+          });
+          isSending = false;
+          el.sendBtn.disabled = false;
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // Build Anthropic Messages API payload (last 20 turns for clean context)
+        const recentMsgs = conv.messages.slice(-20).map(m => {
+          if (m.role === 'user' && m.imageBase64 && m.imageMediaType) {
+            return {
+              role: 'user',
+              content: [
+                {
+                  type: 'image',
+                  source: {
+                    type: 'base64',
+                    media_type: m.imageMediaType,
+                    data: m.imageBase64
+                  }
+                },
+                { type: 'text', text: m.text }
+              ]
+            };
+          }
+          return {
+            role: m.role,
+            content: m.text
+          };
+        });
+
+        try {
+          const resp = await fetch(ANTHROPIC_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-api-key': apiKey,
+              'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({
+              model: state.model,
+              max_tokens: 2048,
+              system: buildSystemPrompt(persona),
+              messages: recentMsgs
+            })
+          });
+
+          const data = await resp.json().catch(() => ({}));
+
+          if (!resp.ok) {
+            const errMsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + resp.status);
+            conv.messages.push({
+              role: 'assistant',
+              text: 'API 호출 중 오류가 발생했어요.\n\n- **상세 내용:** `' + errMsg + '`\n- API 키가 올바른지, 또는 Claude Console에 크레딧이 남아 있는지 확인해 주세요.',
+              isError: true,
+              timestamp: Date.now()
+            });
+          } else {
+            const replyParts = Array.isArray(data.content)
+              ? data.content.filter(b => b.type === 'text').map(b => b.text)
+              : [];
+            const replyText = replyParts.join('\n\n') || '응답을 받지 못했습니다.';
+
+            conv.messages.push({
+              role: 'assistant',
+              text: replyText,
+              timestamp: Date.now()
+            });
+
+            // Update token & estimated cost
+            if (data.usage) {
+              const inTok = Number(data.usage.input_tokens || 0);
+              const outTok = Number(data.usage.output_tokens || 0);
+              const modelInfo = MODELS[state.model] || MODELS['claude-sonnet-5-5'];
+              const callCost = (inTok / 1_000_000) * modelInfo.inputPerM + (outTok / 1_000_000) * modelInfo.outputPerM;
+              state.usage.inputTokens = Number(state.usage.inputTokens || 0) + inTok;
+              state.usage.outputTokens = Number(state.usage.outputTokens || 0) + outTok;
+              state.usage.estimatedCostUsd = Number(state.usage.estimatedCostUsd || 0) + callCost;
+            }
+          }
+        } catch (err) {
+          conv.messages.push({
+            role: 'assistant',
+            text: '네트워크 연결에 문제가 발생했어요. 인터넷 연결을 확인하거나, 브라우저에서 직접 호출이 제한된 환경이라면 이 HTML 파일을 PC나 스마트폰 브라우저에서 직접 열어 사용해 주세요.\n\n- 오류: `' + (err && err.message ? err.message : 'Network error') + '`',
+            isError: true,
+            timestamp: Date.now()
+          });
+        } finally {
+          isSending = false;
+          el.sendBtn.disabled = false;
+          saveState();
+          renderAll();
+        }
+      }
+
+      // Image upload & client-side resize to keep token cost low
+      function handleImageFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('이미지 파일만 첨부할 수 있어요.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxDim = 1200;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            const base64 = dataUrl.split(',')[1];
+            pendingImage = { dataUrl, base64, mediaType: 'image/jpeg' };
+            updateImagePreviewUI();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function updateImagePreviewUI() {
+        if (pendingImage) {
+          el.imagePreviewThumb.src = pendingImage.dataUrl;
+          el.imagePreviewBar.classList.remove('hidden');
+        } else {
+          el.imagePreviewThumb.src = '';
+          el.imagePreviewBar.classList.add('hidden');
+          el.imageFileInput.value = '';
+        }
+      }
+
+      function autoResizeTextarea() {
+        el.messageInput.style.height = 'auto';
+        el.messageInput.style.height = Math.min(el.messageInput.scrollHeight, 144) + 'px';
+      }
+
+      // Settings Modal
+      function openSettingsModal() {
+        el.apiKeyInput.value = state.apiKey || '';
+        el.apiKeyInput.type = 'password';
+        el.modelSelect.value = state.model || 'claude-sonnet-5-5';
+        el.agentNameInput.value = state.agentName || '나만의 클로드 비서';
+        el.userNicknameInput.value = state.userNickname || '';
+        el.customInstructionInput.value = state.customInstruction || '';
+        el.testConnectionResult.classList.add('hidden');
+        el.settingsUsageDetail.textContent =
+          '입력 ' + Number(state.usage.inputTokens || 0).toLocaleString() +
+          ' · 출력 ' + Number(state.usage.outputTokens || 0).toLocaleString() +
+          ' 토큰 ($' + Number(state.usage.estimatedCostUsd || 0).toFixed(4) + ')';
+
+        el.settingsModal.classList.remove('hidden');
+        el.settingsModal.classList.add('flex');
+        closeSidebar();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function closeSettingsModal() {
+        el.settingsModal.classList.add('hidden');
+        el.settingsModal.classList.remove('flex');
+      }
+
+      async function testApiConnection() {
+        const key = el.apiKeyInput.value.trim();
+        const model = el.modelSelect.value;
+        el.testConnectionResult.classList.remove('hidden', 'text-emerald-600', 'text-red-600', 'text-gray-500');
+        if (!key) {
+          el.testConnectionResult.classList.add('text-red-600');
+          el.testConnectionResult.textContent = '먼저 API 키를 입력해 주세요.';
+          return;
+        }
+        el.testConnectionResult.classList.add('text-gray-500');
+        el.testConnectionResult.textContent = '연결 확인 중...';
+        el.testConnectionBtn.disabled = true;
+
+        try {
+          const resp = await fetch(ANTHROPIC_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-api-key': key,
+              'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({
+              model: model,
+              max_tokens: 16,
+              messages: [{ role: 'user', content: 'Hi' }]
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (resp.ok) {
+            el.testConnectionResult.classList.remove('text-gray-500');
+            el.testConnectionResult.classList.add('text-emerald-600');
+            el.testConnectionResult.textContent = '연결 성공! 저장하기를 누르면 바로 사용할 수 있어요.';
+          } else {
+            const msg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + resp.status);
+            el.testConnectionResult.classList.remove('text-gray-500');
+            el.testConnectionResult.classList.add('text-red-600');
+            el.testConnectionResult.textContent = '연결 실패: ' + msg;
+          }
+        } catch (err) {
+          el.testConnectionResult.classList.remove('text-gray-500');
+          el.testConnectionResult.classList.add('text-red-600');
+          el.testConnectionResult.textContent = '네트워크 오류: 브라우저에서 직접 열어 테스트해 주세요.';
+        } finally {
+          el.testConnectionBtn.disabled = false;
+        }
+      }
+
+      // Event Listeners
+      el.openSidebarBtn.addEventListener('click', openSidebar);
+      el.closeSidebarBtn.addEventListener('click', closeSidebar);
+      el.sidebarBackdrop.addEventListener('click', closeSidebar);
+
+      function startNewChat() {
+        state.activeConvId = null;
+        saveState();
+        renderAll();
+        closeSidebar();
+        el.messageInput.focus();
+      }
+
+      el.newChatBtn.addEventListener('click', startNewChat);
+      el.headerNewChatBtn.addEventListener('click', startNewChat);
+
+      // Persona switch delegation (sidebar + mobile chips)
+      function handlePersonaClick(e) {
+        const btn = e.target.closest('.persona-btn');
+        if (!btn) return;
+        const pid = btn.getAttribute('data-persona-id');
+        if (!pid) return;
+        state.activePersonaId = pid;
+        const conv = getActiveConversation();
+        if (conv && conv.messages.length > 0 && conv.personaId !== pid) {
+          state.activeConvId = null;
+        }
+        saveState();
+        renderAll();
+        closeSidebar();
+      }
+      el.personaList.addEventListener('click', handlePersonaClick);
+      el.mobilePersonaChips.addEventListener('click', handlePersonaClick);
+
+      // Starter prompt click
+      el.starterPromptsGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.starter-btn');
+        if (!btn) return;
+        const idx = Number(btn.getAttribute('data-starter-idx'));
+        const persona = getPersona(state.activePersonaId);
+        if (persona.starters[idx]) {
+          sendMessage(persona.starters[idx].prompt);
+        }
+      });
+
+      // Conversation select & delete delegation
+      el.conversationList.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.conv-delete-btn');
+        if (delBtn) {
+          pendingDeleteConvId = delBtn.getAttribute('data-delete-conv-id');
+          el.confirmModal.classList.remove('hidden');
+          el.confirmModal.classList.add('flex');
+          return;
+        }
+        const selBtn = e.target.closest('.conv-select-btn');
+        if (selBtn) {
+          const cid = selBtn.getAttribute('data-conv-id');
+          const found = state.conversations.find(c => c.id === cid);
+          if (found) {
+            state.activeConvId = found.id;
+            state.activePersonaId = found.personaId || 'daily';
+            saveState();
+            renderAll();
+            closeSidebar();
+          }
+        }
+      });
+
+      el.cancelDeleteBtn.addEventListener('click', () => {
+        pendingDeleteConvId = null;
+        el.confirmModal.classList.add('hidden');
+        el.confirmModal.classList.remove('flex');
+      });
+
+      el.confirmDeleteBtn.addEventListener('click', () => {
+        if (pendingDeleteConvId) {
+          state.conversations = state.conversations.filter(c => c.id !== pendingDeleteConvId);
+          if (state.activeConvId === pendingDeleteConvId) {
+            state.activeConvId = null;
+          }
+          pendingDeleteConvId = null;
+          saveState();
+          renderAll();
+          showToast('대화를 삭제했어요.');
+        }
+        el.confirmModal.classList.add('hidden');
+        el.confirmModal.classList.remove('flex');
+      });
+
+      // Message copy & inline settings button delegation
+      el.messagesList.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.copy-msg-btn');
+        if (copyBtn) {
+          const idx = Number(copyBtn.getAttribute('data-copy-idx'));
+          const conv = getActiveConversation();
+          if (conv && conv.messages[idx]) {
+            copyText(conv.messages[idx].text);
+          }
+          return;
+        }
+        if (e.target.closest('.open-settings-inline-btn')) {
+          openSettingsModal();
+        }
+      });
+
+      // Composer events
+      el.attachImageBtn.addEventListener('click', () => el.imageFileInput.click());
+      el.imageFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleImageFile(e.target.files[0]);
+        }
+      });
+      el.removeImageBtn.addEventListener('click', () => {
+        pendingImage = null;
+        updateImagePreviewUI();
+      });
+
+      el.messageInput.addEventListener('input', autoResizeTextarea);
+      el.messageInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          sendMessage(el.messageInput.value);
+        }
+      });
+      el.chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendMessage(el.messageInput.value);
+      });
+
+      // Settings modal events
+      el.openSettingsBtn.addEventListener('click', openSettingsModal);
+      el.openSettingsFromSidebarBtn.addEventListener('click', openSettingsModal);
+      el.bannerSetupBtn.addEventListener('click', openSettingsModal);
+      el.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+      el.cancelSettingsBtn.addEventListener('click', closeSettingsModal);
+      el.settingsModal.addEventListener('click', (e) => {
+        if (e.target === el.settingsModal) closeSettingsModal();
+      });
+
+      el.toggleApiKeyVisBtn.addEventListener('click', () => {
+        const isPwd = el.apiKeyInput.type === 'password';
+        el.apiKeyInput.type = isPwd ? 'text' : 'password';
+      });
+
+      el.testConnectionBtn.addEventListener('click', testApiConnection);
+
+      el.resetUsageBtn.addEventListener('click', () => {
+        state.usage.inputTokens = 0;
+        state.usage.outputTokens = 0;
+        state.usage.estimatedCostUsd = 0;
+        saveState();
+        renderHeaderAndStatus();
+        el.settingsUsageDetail.textContent = '입력 0 · 출력 0 토큰 ($0.0000)';
+        showToast('예상 사용량 기록을 초기화했어요.');
+      });
+
+      el.saveSettingsBtn.addEventListener('click', () => {
+        state.apiKey = el.apiKeyInput.value.trim();
+        state.model = el.modelSelect.value;
+        state.agentName = el.agentNameInput.value.trim() || '나만의 클로드 비서';
+        state.userNickname = el.userNicknameInput.value.trim();
+        state.customInstruction = el.customInstructionInput.value.trim();
+        saveState();
+        renderAll();
+        closeSettingsModal();
+        showToast(state.apiKey ? '설정을 저장했어요! 이제 실제 Claude와 대화할 수 있어요.' : '설정을 저장했어요.');
+      });
+
+      // Init
+      loadState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
